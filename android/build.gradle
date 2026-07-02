@@ -1,0 +1,60 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+group = 'expo.modules.sumuptaptopay'
+version = '1.0.0'
+
+def expoModulesCorePlugin = new File(
+  project(":expo-modules-core").projectDir.absolutePath,
+  "ExpoModulesCorePlugin.gradle"
+)
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+
+// Versions mirror the working AEEVente test app.
+def sumupTapToPayVersion = "1.1.2"
+def sumupMerchantVersion = "7.1.0"
+def composeBomVersion = "2025.04.01"
+def playServicesLocationVersion = "21.3.0"
+def desugarVersion = "2.1.5"
+
+android {
+  namespace "expo.modules.sumuptaptopay"
+  compileSdkVersion safeExtGet("compileSdkVersion", 36)
+
+  defaultConfig {
+    // Tap to Pay requires minSdk 30. The app must also be >= 30 (set via
+    // expo-build-properties in app.config.js).
+    minSdkVersion safeExtGet("minSdkVersion", 30)
+    targetSdkVersion safeExtGet("targetSdkVersion", 34)
+  }
+
+  compileOptions {
+    // The SumUp Tap to Pay SDK requires Java 17 + core library desugaring.
+    coreLibraryDesugaringEnabled true
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+
+  kotlinOptions {
+    jvmTarget = "17"
+  }
+
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation project(':expo-modules-core')
+  implementation 'androidx.core:core-ktx:1.13.1'
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+
+  // SumUp Tap to Pay SDK (private maven repo) + card-reader / merchant SDK (public).
+  // The maven repos + credentials are added by the `withSumUp` config plugin.
+  implementation "com.sumup.tap-to-pay:utopia-sdk:${sumupTapToPayVersion}"
+  implementation "com.sumup:merchant-sdk:${sumupMerchantVersion}"
+  implementation platform("androidx.compose:compose-bom:${composeBomVersion}")
+  implementation "com.google.android.gms:play-services-location:${playServicesLocationVersion}"
+  coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:${desugarVersion}"
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reach the SumUp payment backend. NFC permissions/features for Tap to Pay
+         are merged in from the SDK's own manifest. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Bluetooth card reader (SumUp merchant SDK). On Android 12+ the runtime
+         permissions BLUETOOTH_CONNECT / BLUETOOTH_SCAN are requested at runtime
+         (from the JS layer, via PermissionsAndroid). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+</manifest>

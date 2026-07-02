@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Native build output
+**/build/
+**/.gradle/
+*.xcworkspace
+Pods/
+.kotlin/
+
+# macOS / editors
+.DS_Store
+*.iml
+.idea/
+
+# TypeScript
+*.tsbuildinfo
+expo-env.d.ts

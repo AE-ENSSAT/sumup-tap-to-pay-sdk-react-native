@@ -1,0 +1,28 @@
+{
+	"name": "sumup-tap-to-pay-sdk-react-native",
+	"version": "1.0.0",
+	"description": "React Native (Expo) module wrapping the SumUp SDKs: Tap to Pay + Bluetooth card reader, one API for iOS and Android.",
+	"main": "index.ts",
+	"types": "index.ts",
+	"keywords": [
+		"react-native",
+		"expo",
+		"sumup",
+		"tap-to-pay",
+		"card-reader",
+		"payments",
+		"ios",
+		"android"
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/AE-ENSSAT/sumup-tap-to-pay-sdk-react-native.git"
+	},
+	"author": "AE ENSSAT",
+	"license": "MIT",
+	"peerDependencies": {
+		"expo": "*",
+		"react": "*",
+		"react-native": "*"
+	}
+}
