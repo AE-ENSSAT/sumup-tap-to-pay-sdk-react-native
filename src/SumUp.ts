@@ -79,4 +79,22 @@ export const SumUp = {
 	openCardReaderSettings(): Promise<void> {
 		return NativeModule.openCardReaderSettings();
 	},
+
+	/**
+	 * Enables Tap to Pay on iPhone outside of a sale — presents Apple's activation / Terms &
+	 * Conditions sheet when not yet activated, then resolves the availability state. Lets the
+	 * merchant turn Tap to Pay on from a settings screen. **iOS only** — requires a login.
+	 */
+	activateTapToPay(): Promise<TapToPayAvailability> {
+		return NativeModule.activateTapToPay();
+	},
+
+	/**
+	 * Presents Apple's built-in "how to tap" merchant-education UI (`ProximityReaderDiscovery`,
+	 * **iOS 18+**). Teaches contactless cards, Apple Pay / wallets, and PIN entry. Needs only
+	 * the Tap to Pay entitlement, no login. Rejects on iOS < 18 (show your own fallback).
+	 */
+	presentTapToPayEducation(): Promise<void> {
+		return NativeModule.presentTapToPayEducation();
+	},
 };

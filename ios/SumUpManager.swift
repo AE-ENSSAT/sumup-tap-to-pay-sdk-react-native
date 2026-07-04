@@ -14,6 +14,9 @@
 import Foundation
 import UIKit
 import SumUpSDK
+// Apple's on-device Tap to Pay merchant-education UI (ProximityReaderDiscovery, iOS 18+).
+// This is Apple's framework, not SumUp's — it needs only the proximity-reader entitlement.
+import ProximityReader
 
 /// Result-map keys, kept identical to the Android wrapper so the JS layer is
 /// platform-agnostic.
@@ -249,6 +252,83 @@ public final class SumUpManager: NSObject {
         }
     }
 
+    // MARK: - Tap to Pay activation (outside checkout)
+
+    /// Enables Tap to Pay on iPhone independently of a sale: presents Apple's activation /
+    /// Terms & Conditions sheet when the merchant hasn't activated yet, then resolves the
+    /// `{ available, activated }` state. Apple requires Tap to Pay to be enable-able outside
+    /// the checkout flow, e.g. from a settings screen (req 3.6). Requires a logged-in session.
+    public func activateTapToPay(
+        completion: @escaping ([String: Bool]?, Error?) -> Void
+    ) {
+        runOnMain {
+            guard let presenter = self.topViewController() else {
+                completion(nil, SumUpError.noPresenter)
+                return
+            }
+            guard SumUpSDK.isLoggedIn else {
+                completion(nil, SumUpError.notLoggedIn)
+                return
+            }
+            SumUpSDK.checkTapToPayAvailability { isAvailable, isActivated, error in
+                if let error = error {
+                    completion(nil, error)
+                    return
+                }
+                guard isAvailable else {
+                    completion(nil, SumUpError.tapToPayUnavailable)
+                    return
+                }
+                if isActivated {
+                    completion([SumUpKey.available: true, SumUpKey.activated: true], nil)
+                    return
+                }
+                SumUpSDK.presentTapToPayActivation(from: presenter, animated: true) { activated, activationError in
+                    if let activationError = activationError {
+                        completion(nil, activationError)
+                    } else {
+                        completion([SumUpKey.available: true, SumUpKey.activated: activated], nil)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Merchant education (Apple ProximityReaderDiscovery)
+
+    /// Retained so the discovery object outlives the async content fetch + presentation.
+    /// Typed `Any?` to avoid an `@available` annotation on a stored property.
+    private var educationDiscovery: Any?
+
+    /// Presents Apple's built-in "how to tap" merchant-education content (iOS 18+) — it teaches
+    /// accepting contactless cards, Apple Pay / digital wallets, and PIN entry, and Apple keeps
+    /// it localized and current (req 4.1, which also fulfils 4.5–4.8). Needs only the Tap to Pay
+    /// entitlement, not a SumUp session. On iOS < 18 it reports `educationUnavailable` so the JS
+    /// layer can fall back to its own in-app education.
+    public func presentTapToPayEducation(completion: @escaping (Error?) -> Void) {
+        runOnMain {
+            guard let presenter = self.topViewController() else {
+                completion(SumUpError.noPresenter)
+                return
+            }
+            if #available(iOS 18.0, *) {
+                Task { @MainActor in
+                    do {
+                        let discovery = ProximityReaderDiscovery()
+                        self.educationDiscovery = discovery
+                        let content = try await discovery.content(for: .payment(.howToTap))
+                        try await discovery.presentContent(content, from: presenter)
+                        completion(nil)
+                    } catch {
+                        completion(error)
+                    }
+                }
+            } else {
+                completion(SumUpError.educationUnavailable)
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     private func failedResult(_ transactionId: String) -> [String: Any] {
@@ -289,6 +369,7 @@ public enum SumUpError: LocalizedError {
     case noPresenter
     case notLoggedIn
     case tapToPayUnavailable
+    case educationUnavailable
 
     public var errorDescription: String? {
         switch self {
@@ -298,6 +379,8 @@ public enum SumUpError: LocalizedError {
             return "Log in first!"
         case .tapToPayUnavailable:
             return "Tap to Pay is not available on this device or account."
+        case .educationUnavailable:
+            return "Tap to Pay education requires iOS 18 or later."
         }
     }
 }

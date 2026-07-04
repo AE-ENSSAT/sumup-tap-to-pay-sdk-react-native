@@ -74,5 +74,25 @@ public final class SumUpTapToPayModule: Module {
                 }
             }
         }
+
+        AsyncFunction("activateTapToPay") { (promise: Promise) in
+            SumUpManager.shared.activateTapToPay { result, error in
+                if let error = error {
+                    promise.reject("ERR_SUMUP_TTP_ACTIVATE", error.localizedDescription)
+                } else {
+                    promise.resolve(result)
+                }
+            }
+        }
+
+        AsyncFunction("presentTapToPayEducation") { (promise: Promise) in
+            SumUpManager.shared.presentTapToPayEducation { error in
+                if let error = error {
+                    promise.reject("ERR_SUMUP_TTP_EDUCATION", error.localizedDescription)
+                } else {
+                    promise.resolve(nil)
+                }
+            }
+        }
     }
 }

@@ -20,6 +20,10 @@ type SumUpTapToPayNativeModule = {
 		title: string,
 	): Promise<PaymentResult>;
 	openCardReaderSettings(): Promise<void>;
+	/** iOS only — enables Tap to Pay outside a sale (Apple activation/T&C sheet). */
+	activateTapToPay(): Promise<TapToPayAvailability>;
+	/** iOS only — Apple's ProximityReaderDiscovery "how to tap" education (iOS 18+). */
+	presentTapToPayEducation(): Promise<void>;
 };
 
 export default requireNativeModule<SumUpTapToPayNativeModule>('SumUpTapToPay');
