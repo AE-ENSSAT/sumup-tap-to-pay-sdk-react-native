@@ -15,6 +15,7 @@ applyKotlinExpoModulesCorePlugin()
 def sumupTapToPayVersion = "1.1.2"
 def sumupMerchantVersion = "7.1.0"
 def composeBomVersion = "2025.04.01"
+def composeIconsVersion = "1.7.8"
 def playServicesLocationVersion = "21.3.0"
 def desugarVersion = "2.1.5"
 
@@ -55,6 +56,10 @@ dependencies {
   implementation "com.sumup.tap-to-pay:utopia-sdk:${sumupTapToPayVersion}"
   implementation "com.sumup:merchant-sdk:${sumupMerchantVersion}"
   implementation platform("androidx.compose:compose-bom:${composeBomVersion}")
+  // Compose Material 1.8.0 dropped its transitive dependency on the deprecated icons
+  // artifacts, but the Tap to Pay UI still calls Icons.Filled.Close — without this it dies
+  // with ClassNotFoundException the moment it composes. 1.7.8 is the last published version.
+  implementation "androidx.compose.material:material-icons-core:${composeIconsVersion}"
   implementation "com.google.android.gms:play-services-location:${playServicesLocationVersion}"
   coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:${desugarVersion}"
 }

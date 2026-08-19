@@ -188,7 +188,11 @@ class SumUpManager {
             return result(TransactionState.FAILED, null, transactionId)
         }
         return try {
-            // Collect the event stream until the terminal Done/Failed event, then stop.
+            // Wait for whichever terminal event comes first. It must cover EVERY one of them:
+            // matching only Done/Failed left a cancelled or unknown-result payment suspended
+            // here forever — the JS promise never settled, so the UI spun forever with no
+            // error. A flow that completes without any of them raises NoSuchElementException,
+            // which the catch below turns into a failure.
             val terminal = ttp.startPayment(
                 CheckoutData(
                     totalAmount = amountCents,
@@ -211,8 +215,16 @@ class SumUpManager {
                     affiliateData = null,
                 ),
                 /* skipSuccessScreen = */ true,
-            ).first { it is PaymentEvent.TransactionDone || it is PaymentEvent.TransactionFailed }
+            ).first {
+                it is PaymentEvent.TransactionDone ||
+                    it is PaymentEvent.TransactionFailed ||
+                    it is PaymentEvent.TransactionCanceled ||
+                    it is PaymentEvent.TransactionResultUnknown ||
+                    it is PaymentEvent.PaymentFlowClosedSuccessfully
+            }
 
+            // Only a Done is a sale: a cancel, an error and an unknown result are all
+            // `failed`, as the shared TransactionState contract specifies.
             if (terminal is PaymentEvent.TransactionDone) {
                 result(TransactionState.SUCCESS, terminal.paymentOutput.txCode, transactionId)
             } else {
