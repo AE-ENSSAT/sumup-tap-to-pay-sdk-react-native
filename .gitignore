@@ -16,3 +16,6 @@ Pods/
 # TypeScript
 *.tsbuildinfo
 expo-env.d.ts
+
+# SumUpSDK.xcframework, downloaded by ios/SumUpTapToPay.podspec
+ios/vendor/

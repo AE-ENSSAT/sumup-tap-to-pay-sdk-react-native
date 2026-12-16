@@ -6,7 +6,7 @@ reader**:
 
 | | iOS | Android |
 |---|---|---|
-| SumUp dependency | `SumUpSDK` 7.1 (one xcframework) | `utopia-sdk` 1.1.2 + `merchant-sdk` 7.1.0 |
+| SumUp dependency | `SumUpSDK` 7.3 (one xcframework, Swift package) | `utopia-sdk` 1.1.7 + `merchant-sdk` 7.2.0 |
 | Tap to Pay | `SumUpSDK` | `com.sumup.tap-to-pay:utopia-sdk` |
 | Bluetooth reader | `SumUpSDK` | `com.sumup:merchant-sdk` |
 
@@ -19,7 +19,7 @@ sumup-tap-to-pay-sdk-react-native/
 ├── index.ts · src/                       ← unified TS API (SumUp)
 ├── expo-module.config.json
 ├── ios/
-│   ├── SumUpTapToPay.podspec             ← depends on pod 'SumUpSDK'
+│   ├── SumUpTapToPay.podspec             ← downloads + vendors SumUpSDK.xcframework
 │   ├── SumUpTapToPayModule.swift         ← Expo bridge
 │   └── SumUpManager.swift                ← native facade (import SumUpSDK)
 ├── android/
@@ -72,7 +72,9 @@ Expo autolinks the module (it has `expo-module.config.json`). Run on a real devi
 
 - **iOS 16+**, entitlement `com.apple.developer.proximity-reader.payment.acceptance`
   (Tap to Pay), `NSBluetoothAlwaysUsageDescription` + `NSLocationWhenInUseUsageDescription`.
-  Real device only (the SumUp xcframework has no arm64 simulator slice).
+  SumUp dropped CocoaPods in 7.2.0: `pod install` downloads `SumUpSDK.xcframework` from
+  SumUp's GitHub release tag into `ios/vendor/` (version set in the podspec).
+  Tap to Pay and the reader need a real device.
 - **Android** `minSdk 30`, Java 17 + desugaring. Maven repos: `maven.sumup.com/releases`
   (public) + `tap-to-pay-sdk.fleet.live.sumup.net` (private — credentials from
   `integration@sumup.com`, via `SUMUP_MAVEN_USER` / `SUMUP_MAVEN_PASSWORD`). The config

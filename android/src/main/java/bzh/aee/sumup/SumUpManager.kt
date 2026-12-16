@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.core.os.BundleCompat
 import com.sumup.checkout.core.models.TransactionInfo
 import com.sumup.merchant.reader.api.SumUpAPI
@@ -13,6 +14,7 @@ import com.sumup.reader.sdk.api.SumUpState
 import com.sumup.taptopay.TapToPay
 import com.sumup.taptopay.TapToPayApiProvider
 import com.sumup.taptopay.auth.AuthTokenProvider
+import com.sumup.taptopay.payment.domain.model.api.AffiliateModel
 import com.sumup.taptopay.payment.domain.model.api.CheckoutData
 import com.sumup.taptopay.payment.domain.model.api.CustomItem
 import com.sumup.taptopay.payment.domain.model.api.PaymentEvent
@@ -87,9 +89,12 @@ class SumUpManager {
         this@SumUpManager.affiliateKey = affiliateKey
 
         val tapToPayJob = async {
-            tapToPay?.init(object : AuthTokenProvider {
+            val result = tapToPay?.init(object : AuthTokenProvider {
                 override fun getAccessToken(): String = accessToken
-            })?.isSuccess ?: false
+            })
+            result?.exceptionOrNull()?.let { Log.w(TAG, "Tap to Pay init failed", it) }
+            Log.i(TAG, "Tap to Pay init: ${result?.isSuccess ?: "no provider"}")
+            result?.isSuccess ?: false
         }
         val merchantJob = async {
             // Refresh an existing session, otherwise log in eagerly so both methods are
@@ -103,6 +108,7 @@ class SumUpManager {
 
         tapToPayInitialized = tapToPayJob.await()
         merchantJob.await()
+        Log.i(TAG, "login done: tapToPay=$tapToPayInitialized, cardReader=${SumUpAPI.isLoggedIn()}")
 
         status()
     }
@@ -136,6 +142,7 @@ class SumUpManager {
             PaymentMethod.TAP_TO_PAY -> tapToPayInitialized
             PaymentMethod.BLUETOOTH_CARD_READER -> SumUpAPI.isLoggedIn()
         }
+        Log.i(TAG, "pay($method): ready=$ready")
         if (!ready) {
             throw IllegalStateException(NOT_LOGGED_IN_MESSAGE)
         }
@@ -212,10 +219,12 @@ class SumUpManager {
                     products = null,
                     priceItems = null,
                     processCardAs = null,
-                    affiliateData = null,
+                    // Required since Tap to Pay 1.1.7: attributes the sale to this integration.
+                    affiliateData = AffiliateModel(key = affiliateKey),
                 ),
                 /* skipSuccessScreen = */ true,
             ).first {
+                Log.i(TAG, "Tap to Pay event: ${it::class.simpleName}")
                 it is PaymentEvent.TransactionDone ||
                     it is PaymentEvent.TransactionFailed ||
                     it is PaymentEvent.TransactionCanceled ||
@@ -233,6 +242,7 @@ class SumUpManager {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            Log.w(TAG, "Tap to Pay payment failed", e)
             result(TransactionState.FAILED, null, transactionId)
         }
     }
@@ -244,8 +254,9 @@ class SumUpManager {
         val deferred = CompletableDeferred<Boolean>()
         loginDeferred = deferred
         val login = SumUpLogin.builder(affiliateKey).accessToken(accessToken).build()
+        Log.i(TAG, "card reader: opening login activity")
         SumUpAPI.openLoginActivity(activity, login, REQUEST_CODE_LOGIN)
-        return deferred.await()
+        return deferred.await().also { Log.i(TAG, "card reader login result: $it") }
     }
 
     private suspend fun payWithCardReader(
@@ -321,6 +332,7 @@ class SumUpManager {
         // Thrown by pay() when the chosen method has no session — kept identical to the
         // iOS SumUpError.notLoggedIn message, so JS shows the same text on both platforms.
         private const val NOT_LOGGED_IN_MESSAGE = "Log in first!"
+        private const val TAG = "SumUpTapToPay"
 
         private const val REQUEST_CODE_LOGIN = 101
         private const val REQUEST_CODE_PAYMENT = 102
