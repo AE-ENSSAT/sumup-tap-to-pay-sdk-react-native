@@ -124,12 +124,15 @@ public final class SumUpManager: NSObject {
     public func checkTapToPayAvailability(
         completion: @escaping ([String: Bool]?, Error?) -> Void
     ) {
-        SumUpSDK.checkTapToPayAvailability { isAvailable, isActivated, error in
-            if let error = error {
-                completion(nil, error)
-                return
+        // The SDK asserts it is on the main thread; Expo runs AsyncFunctions on a background queue.
+        runOnMain {
+            SumUpSDK.checkTapToPayAvailability { isAvailable, isActivated, error in
+                if let error = error {
+                    completion(nil, error)
+                    return
+                }
+                completion([SumUpKey.available: isAvailable, SumUpKey.activated: isActivated], nil)
             }
-            completion([SumUpKey.available: isAvailable, SumUpKey.activated: isActivated], nil)
         }
     }
 
